@@ -1,0 +1,60 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            01:c2:3d:29:7b:4f:1d:76:df:13:e6:cf:b9:51:22:db:a4:0c:68:db
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: C=FR, ST=France, L=IUT, O=SAE51-NOC, OU=Reseaux-Telecoms, CN=noc.local
+        Validity
+            Not Before: Nov 18 12:14:10 2026 GMT
+            Not After : Nov 18 12:14:10 2027 GMT
+        Subject: C=FR, ST=France, L=IUT, O=SAE51-NOC, OU=Reseaux-Telecoms, CN=noc.local
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:d2:4f:3a:da:c4:10:38:44:17:94:23:05:17:0f:
+                    ca:e2:71:bd:eb:cc:d0:88:71:3c:28:ad:d0:a0:e8:
+                    c1:a8:e3:9f:9e:9a:70:d0:c9:91:fc:2f:78:70:5a:
+                    d6:cd:47:77:5c:99:8d:76:69:68:3a:73:55:5a:b3:
+                    45:05:fa:2a:78:45:24:af:64:d2:67:33:e0:62:e6:
+                    c7:e0:14:7b:29:8d:a4:6e:46:ee:34:fc:d0:21:2a:
+                    37:8a:47:31:64:03:70:a0:11:c9:28:64:68:5f:8c:
+                    b9:1e:7e:bc:ea:65:85:11:04:1d:53:29:74:e0:12:
+                    09:0a:17:5d:75:b7:3e:c3:12:d2:ed:c5:a6:ad:3d:
+                    25:84:37:c2:80:2d:1d:ca:82:ec:62:55:ae:3c:3f:
+                    c7:05:10:c6:84:46:d3:95:2f:11:3d:9b:97:fb:e3:
+                    7a:ed:a0:e9:9e:be:0d:73:da:d0:10:22:75:b0:ee:
+                    98:07:67:00:9f:32:68:91:c9:65:ac:0e:30:51:12:
+                    f8:7e:3c:d8:83:a7:65:96:cb:f8:65:4d:7e:48:fe:
+                    17:5f:79:b0:b9:37:0a:eb:37:66:e8:91:b0:58:64:
+                    86:b8:26:7d:69:a1:f8:f3:20:35:ca:49:9e:af:2b:
+                    2f:41:4f:15:e0:0f:b5:a7:c8:74:d0:8f:19:68:6e:
+                    87:8d
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Subject Key Identifier: 
+                DE:53:AC:F7:BC:7C:19:64:ED:9B:B5:76:ED:D3:67:75:0F:08:7C:65
+            X509v3 Authority Key Identifier: 
+                DE:53:AC:F7:BC:7C:19:64:ED:9B:B5:76:ED:D3:67:75:0F:08:7C:65
+            X509v3 Basic Constraints: critical
+                CA:TRUE
+            X509v3 Subject Alternative Name: 
+                DNS:noc.local, DNS:localhost, IP Address:127.0.0.1, IP Address:10.0.3.15
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        b5:0d:6f:ad:7b:af:33:e7:cc:da:29:99:1c:a4:37:9f:1f:92:
+        15:f5:0f:d6:bc:44:83:3a:f7:c7:9a:3e:61:ce:7d:3e:e0:2d:
+        12:64:18:e2:3b:f3:14:88:ff:6c:cd:a3:38:77:9a:74:75:f6:
+        5a:a2:c5:3c:f1:b2:fd:e3:82:d4:83:39:6a:c7:8e:2e:2d:ed:
+        37:b5:fc:8c:35:4e:06:db:d9:ec:32:d2:0c:fd:f0:3e:62:ae:
+        e9:aa:11:7a:ca:c0:87:3e:56:97:17:c6:80:59:80:19:59:f7:
+        44:88:93:6b:c1:21:e2:7d:52:f9:39:77:a0:85:bf:a7:76:bc:
+        b4:48:ea:33:32:ff:60:c6:c2:23:67:0b:b1:7f:11:13:ac:0c:
+        29:97:52:b6:da:24:f8:4f:f2:5f:29:c4:f7:d9:63:01:d7:62:
+        be:2b:04:83:c9:54:58:ea:80:4c:0f:63:70:23:6f:de:b3:d7:
+        41:bc:a0:64:77:67:70:1f:ed:84:f1:e2:0a:5d:6a:f3:1a:82:
+        c5:1e:1f:ff:f1:07:11:cd:f4:b6:38:bc:a9:ba:70:fa:4f:5d:
+        a7:ab:cf:fc:26:98:d1:dc:a7:9a:ec:a8:3d:65:7c:f6:fa:b4:
+        37:74:ea:16:08:f8:c5:10:d5:be:5c:63:58:5a:f8:fc:15:ae:
+        68:3f:66:32

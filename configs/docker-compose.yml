@@ -1,0 +1,116 @@
+# Stack Docker Compose d'Argos Extended
+# Tous les conteneurs sont automatiquement sur le même réseau privé Docker
+
+services:
+  # Base de données commune pour Zabbix et GLPI
+  mariadb:
+    image: mariadb:10.11
+    container_name: noc-mariadb
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ZABBIX_DB_NAME: ${ZABBIX_DB_NAME}
+      ZABBIX_DB_USER: ${ZABBIX_DB_USER}
+      ZABBIX_DB_PASS: ${ZABBIX_DB_PASS}
+      GLPI_DB_NAME: ${GLPI_DB_NAME}
+      GLPI_DB_USER: ${GLPI_DB_USER}
+      GLPI_DB_PASS: ${GLPI_DB_PASS}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --log-bin-trust-function-creators=1
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db-init/01-init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro #ro = read only
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Moteur de supervision Zabbix 
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:alpine-7.0-latest
+    container_name: noc-zabbix-server
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ}
+      DB_SERVER_HOST: mariadb
+      MYSQL_DATABASE: ${ZABBIX_DB_NAME}
+      MYSQL_USER: ${ZABBIX_DB_USER}
+      MYSQL_PASSWORD: ${ZABBIX_DB_PASS}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "10051:10051"
+
+  # Interface web Zabbix (accessible uniquement via Nginx sur /zabbix/)
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-mysql:alpine-7.0-latest
+    container_name: noc-zabbix-web
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      zabbix-server:
+        condition: service_started
+    environment:
+      TZ: ${TZ}
+      PHP_TZ: ${TZ}
+      ZBX_SERVER_HOST: zabbix-server
+      ZBX_SERVER_NAME: "Argos Extended"
+      DB_SERVER_HOST: mariadb
+      MYSQL_DATABASE: ${ZABBIX_DB_NAME}
+      MYSQL_USER: ${ZABBIX_DB_USER}
+      MYSQL_PASSWORD: ${ZABBIX_DB_PASS}
+
+  # Agent Zabbix pour superviser le serveur lui-même
+  zabbix-agent:
+    image: zabbix/zabbix-agent:alpine-7.0-latest
+    container_name: noc-zabbix-agent
+    restart: unless-stopped
+    depends_on:
+      - zabbix-server
+    environment:
+      TZ: ${TZ}
+      ZBX_HOSTNAME: "Zabbix server"
+      ZBX_SERVER_HOST: zabbix-server
+      ZBX_SERVER_ACTIVE: zabbix-server
+
+  # GLPI : gestion de parc, tickets et API REST (accessible via Nginx sur /glpi/)
+  glpi:
+    image: glpi/glpi:10.0
+    container_name: noc-glpi
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - glpi_data:/var/glpi
+      - ./glpi/apache-glpi.conf:/etc/apache2/sites-enabled/000-default.conf:ro
+
+  # Reverse proxy HTTPS devant le portail, Zabbix et GLPI
+  nginx:
+    image: nginx:alpine
+    container_name: noc-nginx
+    restart: unless-stopped
+    depends_on:
+      - zabbix-web
+      - glpi
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+
+# Volumes persistants pour ne pas perdre les données au redémarrage
+volumes:
+  mariadb_data:
+  glpi_data:

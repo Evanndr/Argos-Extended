@@ -1,0 +1,7 @@
+{
+  "glpi_api_url": "https://127.0.0.1/glpi/apirest.php",
+  "app_token": "REMPLACER_PAR_APP_TOKEN_GLPI",
+  "user_token": "REMPLACER_PAR_USER_TOKEN_GLPI",
+  "cooldown_minutes": 15,
+  "verify_ssl": false
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Sonde IDS Argos Extended
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/argos-extended/argos
+ExecStart=/opt/argos-extended/argos/venv/bin/python3 -u /opt/argos-extended/argos/argos.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

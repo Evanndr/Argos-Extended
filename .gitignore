@@ -1,0 +1,5 @@
+# Fichiers contenant des mots de passe ou jetons API (ne pas pousser sur GitHub)
+configs/.env
+configs/glpi_api_tokens.txt
+argos-ready/config.json
+**/__pycache__/
