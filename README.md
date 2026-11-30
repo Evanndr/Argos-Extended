@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Argos Extended" width="100%">
+</p>
+
 # Argos Extended
 
 > *Projet réalisé dans le cadre d'une SAE du BUT Réseaux & Télécommunications — Université de Rouen Normandie.*
@@ -51,6 +55,7 @@ Elle combine :
 .
 ├── README.md
 ├── .gitignore                        # Empêche de pousser .env et les jetons sur GitHub
+├── assets/                           # Logo et bannière (SVG + PNG HD)
 ├── argos-ready/
 │   ├── argos.py                      # Sonde IDS Argos (Scapy + API REST GLPI)
 │   └── ports_autorises.txt           # Liste blanche des ports autorisés sur la machine

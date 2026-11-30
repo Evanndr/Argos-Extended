@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#172338"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#16233a"/>
+      <stop offset="50%" stop-color="#16233a"/>
+      <stop offset="50%" stop-color="#101a2d"/>
+      <stop offset="100%" stop-color="#101a2d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond bleu nuit sobre -->
+  <rect width="1280" height="420" fill="url(#bg)"/>
+
+  <!-- Maillage réseau très discret en arrière-plan -->
+  <g stroke="#64748b" stroke-width="1.2" opacity="0.14" fill="#64748b">
+    <!-- Gauche -->
+    <line x1="-20" y1="90" x2="120" y2="60"/>
+    <line x1="120" y1="60" x2="65" y2="210"/>
+    <line x1="65" y1="210" x2="190" y2="370"/>
+    <line x1="-20" y1="310" x2="65" y2="210"/>
+    <line x1="-20" y1="310" x2="190" y2="370"/>
+    <line x1="120" y1="60" x2="270" y2="-10"/>
+    <circle cx="120" cy="60" r="3.5"/>
+    <circle cx="65" cy="210" r="3.5"/>
+    <circle cx="190" cy="370" r="3.5"/>
+    <!-- Droite -->
+    <line x1="1040" y1="45" x2="1175" y2="115"/>
+    <line x1="1175" y1="115" x2="1300" y2="40"/>
+    <line x1="1175" y1="115" x2="1135" y2="295"/>
+    <line x1="1135" y1="295" x2="1295" y2="255"/>
+    <line x1="1135" y1="295" x2="1210" y2="430"/>
+    <line x1="960" y1="-10" x2="1040" y2="45"/>
+    <line x1="1040" y1="45" x2="1135" y2="295"/>
+    <circle cx="1040" cy="45" r="3.5"/>
+    <circle cx="1175" cy="115" r="3.5"/>
+    <circle cx="1135" cy="295" r="3.5"/>
+  </g>
+
+  <!-- Emblème Argos à gauche (centré en x=285, y=210) -->
+  <g transform="translate(150, 75) scale(0.52734375)">
+    <circle cx="256" cy="256" r="196" fill="none" stroke="#64748b" stroke-width="5.5" opacity="0.6"/>
+    <path d="M256 88 L382 134 L382 266 C382 344 326 396 256 426 C186 396 130 344 130 266 L130 134 Z"
+          fill="url(#shieldFill)" stroke="#f8fafc" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M256 116 L356 153 L356 264 C356 326 312 368 256 394 C200 368 156 326 156 264 L156 153 Z"
+          fill="none" stroke="#38bdf8" stroke-width="7.5" stroke-linejoin="round" opacity="0.9"/>
+    <line x1="256" y1="116" x2="256" y2="176" stroke="#38bdf8" stroke-width="6.5" opacity="0.9"/>
+    <line x1="256" y1="336" x2="256" y2="394" stroke="#38bdf8" stroke-width="6.5" opacity="0.9"/>
+    <path d="M106 256 C150 184 206 168 256 168 C306 168 362 184 406 256 C362 328 306 344 256 344 C206 344 150 328 106 256 Z"
+          fill="#f8fafc" stroke="#0b1220" stroke-width="17" stroke-linejoin="round"/>
+    <path d="M106 256 C150 184 206 168 256 168 C306 168 362 184 406 256 C362 328 306 344 256 344 C206 344 150 328 106 256 Z"
+          fill="#f8fafc" stroke="#38bdf8" stroke-width="9.5" stroke-linejoin="round"/>
+    <circle cx="256" cy="256" r="68" fill="#38bdf8"/>
+    <circle cx="256" cy="256" r="68" fill="none" stroke="#0b1220" stroke-width="6"/>
+    <circle cx="256" cy="256" r="46" fill="#0f172a" stroke="#f59e0b" stroke-width="11"/>
+    <circle cx="275" cy="238" r="11" fill="#f59e0b"/>
+  </g>
+
+  <!-- Titre ARGOS EXTENDED -->
+  <text x="435" y="236"
+        font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif"
+        font-size="78"
+        font-weight="700"
+        letter-spacing="4"
+        fill="#f8fafc">ARGOS EXTENDED</text>
+</svg>

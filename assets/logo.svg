@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#131e33"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#16233a"/>
+      <stop offset="50%" stop-color="#16233a"/>
+      <stop offset="50%" stop-color="#111b2e"/>
+      <stop offset="100%" stop-color="#111b2e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond bleu nuit sobre -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- Cercle discret extérieur -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#475569" stroke-width="5" opacity="0.55"/>
+
+  <!-- Bouclier géométrique -->
+  <path d="M256 88 L382 134 L382 266 C382 344 326 396 256 426 C186 396 130 344 130 266 L130 134 Z"
+        fill="url(#shieldFill)" stroke="#f8fafc" stroke-width="11" stroke-linejoin="round"/>
+
+  <!-- Cadre intérieur cyan du bouclier -->
+  <path d="M256 116 L356 153 L356 264 C356 326 312 368 256 394 C200 368 156 326 156 264 L156 153 Z"
+        fill="none" stroke="#38bdf8" stroke-width="7" stroke-linejoin="round" opacity="0.85"/>
+
+  <!-- Lignes verticales discrètes (axe réseau) -->
+  <line x1="256" y1="116" x2="256" y2="176" stroke="#38bdf8" stroke-width="6" opacity="0.85"/>
+  <line x1="256" y1="336" x2="256" y2="394" stroke="#38bdf8" stroke-width="6" opacity="0.85"/>
+
+  <!-- Œil d'Argos : forme externe -->
+  <path d="M106 256 C150 184 206 168 256 168 C306 168 362 184 406 256 C362 328 306 344 256 344 C206 344 150 328 106 256 Z"
+        fill="#f8fafc" stroke="#0b1220" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M106 256 C150 184 206 168 256 168 C306 168 362 184 406 256 C362 328 306 344 256 344 C206 344 150 328 106 256 Z"
+        fill="#f8fafc" stroke="#38bdf8" stroke-width="9" stroke-linejoin="round"/>
+
+  <!-- Iris cyan -->
+  <circle cx="256" cy="256" r="68" fill="#38bdf8"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#0b1220" stroke-width="6"/>
+
+  <!-- Anneau ambre / doré sobre -->
+  <circle cx="256" cy="256" r="46" fill="#0f172a" stroke="#f59e0b" stroke-width="11"/>
+
+  <!-- Reflet discret dans la pupille -->
+  <circle cx="275" cy="238" r="11" fill="#f59e0b"/>
+</svg>
