@@ -125,6 +125,9 @@ ZABBIX_DB_PASS=VotreMotDePasseZabbix
 GLPI_DB_NAME=glpi
 GLPI_DB_USER=glpi
 GLPI_DB_PASS=VotreMotDePasseGlpi
+
+SNMP_NETWORK=192.168.1.0/24
+SNMP_COMMUNITY=public
 ```
 
 > Les bases et utilisateurs MariaDB sont créés automatiquement avec **ces exactes valeurs** au premier lancement grâce à `configs/01-init-databases.sh`.
@@ -174,7 +177,26 @@ Remplacer `<IP_SERVEUR>` par l'adresse IP du serveur (ou `127.0.0.1` en local) :
 1. Ouvrir **`https://<IP_SERVEUR>/zabbix/`** et se connecter (`Admin` / `zabbix`).
 2. **Voir les alertes en cours** : menu **Surveillance → Problèmes**.
 3. **Voir les métriques (CPU, RAM, réseau)** : menu **Surveillance → Hôtes** puis cliquer sur **Graphiques** (l'hôte local `Zabbix server` est déjà supervisé dès l'installation).
-4. **Superviser une nouvelle machine du réseau** : installer `zabbix-agent` sur la machine cible en pointant vers `<IP_SERVEUR>:10051`, puis l'ajouter dans **Collecte de données → Hôtes → Créer un hôte**.
+4. **Découverte automatique SNMP (switches, routeurs et serveurs)** :
+   - Zabbix scanne automatiquement la plage `SNMP_NETWORK` (`UDP 161`, communauté `SNMP_COMMUNITY`) toutes les 5 minutes.
+   - Tout **switch / routeur** détecté reçoit le template *Network Generic Device by SNMP* : s'il s'éteint ou ne répond plus, un ticket GLPI s'ouvre automatiquement puis se **clôture tout seul** dès son retour en ligne.
+   - Tout **serveur Linux** détecté reçoit *Linux by SNMP* : dès que son **CPU dépasse 90 %**, un ticket GLPI s'ouvre automatiquement puis se **clôture tout seul** dès que la charge redescend.
+   - Pour activer SNMP sur un serveur Linux distant :
+     ```bash
+     sudo apt install snmpd
+     # Dans /etc/snmp/snmpd.conf : écouter sur 0.0.0.0:161 et autoriser rocommunity <SNMP_COMMUNITY>
+     sudo systemctl restart snmpd
+     ```
+5. **Supervision GPU (> 90 % — NVIDIA / AMD)** :
+   - Le template générique **`GPU (Argos Extended)`** est pré-créé dans Zabbix (alerte *Warning* dès `> 90 %`, clôture auto sous `< 85 %`).
+   - Sur le serveur à superviser, installer `zabbix-agent` (pointant vers `<IP_SERVEUR>:10051`), ajouter dans `/etc/zabbix/zabbix_agentd.conf` la ligne correspondant à la carte graphique, redémarrer l'agent et associer le template à l'hôte dans Zabbix :
+     ```ini
+     # Pour un GPU NVIDIA :
+     UserParameter=gpu.utilization,nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits
+
+     # Pour un GPU AMD (Linux) :
+     UserParameter=gpu.utilization,cat /sys/class/drm/card0/device/gpu_busy_percent
+     ```
 
 ### 3. Suivre les alertes d'Argos en temps réel
 
@@ -256,6 +278,13 @@ sudo ./scripts/Deinstallation.sh
 | **Flood de tickets dans GLPI** | Lors d'une attaque répétitive (ex. flood SYN ou ARP), chaque paquet au-dessus du seuil déclenchait un nouveau ticket. | Mise en place d'un cooldown par couple `(type, source)` protégé par un verrou (`Lock`) entre les threads d'Argos. |
 | **Erreurs `403` (Nginx) et `502` (GLPI) à l'installation** | Selon l'`umask` du système hôte, les fichiers montés en volume n'étaient pas lisibles par les utilisateurs internes des conteneurs. | Application explicite des droits (`chmod 755`/`644` sur les configs, `600` sur les secrets) dans `02` et `03`. |
 | **Erreur API Zabbix au premier démarrage** | Sur une base vierge, `zabbix-server` met quelques dizaines de secondes à importer son schéma SQL avant que l'API réponde. | Ajout d'une boucle d'attente dans `06_liaison_zabbix_glpi.sh` avant de configurer le webhook GLPI. |
+
+---
+
+## Point de vigilence
+
+La partie IDS est développée par un étudiant et montre encore de faux positifs.
+Ce projet n'a pas pour objectif d'être utilisé sur un réseau sensible mais plutôt dans un réseau domestique ou un laboratoire de test
 
 ---
 

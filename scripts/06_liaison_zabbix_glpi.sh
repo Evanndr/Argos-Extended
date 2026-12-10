@@ -3,6 +3,8 @@ set -e
 
 DIR="/opt/argos-extended"
 source "$DIR/.env"
+# Au vu de sa complexité, ce script a été re rédigé par une IA afin de le simplifier et de l'améliorer
+#Ce qui est fait ici pourrait etre fait depuis les interfaces graphiques de GLPI et Zabbix
 
 # --- 1. Génération des jetons API dans GLPI ---
 # GLPI demande deux clés pour utiliser son API : un App-Token (pour l'appli) et un User-Token (pour l'utilisateur).
@@ -89,11 +91,13 @@ chmod 600 "$DIR/argos/config.json"
 # --- 3. Configuration automatique du webhook GLPI dans Zabbix ---
 # Au lieu de cliquer dans 4 menus web de Zabbix, on fait les réglages via l'API Zabbix en Python
 echo "Configuration du webhook GLPI dans Zabbix..."
-"$DIR/argos/venv/bin/python3" - "$GLPI_APP_TOKEN" "$GLPI_USER_TOKEN" << 'PY'
+SNMP_NETWORK="${SNMP_NETWORK:-192.168.1.0/24}"
+SNMP_COMMUNITY="${SNMP_COMMUNITY:-public}"
+"$DIR/argos/venv/bin/python3" - "$GLPI_APP_TOKEN" "$GLPI_USER_TOKEN" "$SNMP_NETWORK" "$SNMP_COMMUNITY" << 'PY'
 import sys, time, urllib3, requests
 urllib3.disable_warnings()
 
-app_token, user_token = sys.argv[1], sys.argv[2]
+app_token, user_token, snmp_net, snmp_comm = sys.argv[1:5]
 ZBX_URL = "https://127.0.0.1/zabbix/api_jsonrpc.php"
 
 # Petite fonction pour envoyer une commande à l'API Zabbix
@@ -216,6 +220,119 @@ if hosts and hosts[0].get("interfaces"):
         "port": "10050",
     }, token)
     print("Hôte Zabbix server pointé vers zabbix-agent.")
+
+# E) Configuration SNMP : macro {$SNMP_COMMUNITY}, groupe et découverte réseau auto (UDP 161)
+macros = zapi("usermacro.get", {
+    "globalmacro": True,
+    "filter": {"macro": "{$SNMP_COMMUNITY}"},
+    "output": ["globalmacroid"],
+}, token)
+if macros:
+    zapi("usermacro.updateglobal", {
+        "globalmacroid": macros[0]["globalmacroid"],
+        "value": snmp_comm,
+    }, token)
+else:
+    zapi("usermacro.createglobal", {
+        "macro": "{$SNMP_COMMUNITY}",
+        "value": snmp_comm,
+    }, token)
+
+# Groupe d'hôtes "Équipements SNMP"
+grp_name = "Équipements SNMP"
+grps = zapi("hostgroup.get", {"filter": {"name": grp_name}, "output": ["groupid"]}, token)
+grp_id = grps[0]["groupid"] if grps else zapi("hostgroup.create", {"name": grp_name}, token)["groupids"][0]
+
+# Règle de découverte réseau SNMPv2c sur la plage définie dans .env
+drule_name = "Découverte SNMP (Argos Extended)"
+drules = zapi("drule.get", {"filter": {"name": drule_name}, "output": ["druleid"]}, token)
+drule_payload = {
+    "name": drule_name,
+    "iprange": snmp_net,
+    "delay": "5m",
+    "status": 0,
+    "dchecks": [{
+        "type": 11,  # 11 = SNMPv2 agent
+        "ports": "161",
+        "key_": "1.3.6.1.2.1.1.1.0",  # OID sysDescr
+        "snmp_community": snmp_comm,
+        "uniq": 0,
+        "host_source": 1,
+        "name_source": 0,
+    }],
+}
+if drules:
+    drule_id = drules[0]["druleid"]
+    drule_payload["druleid"] = drule_id
+    zapi("drule.update", drule_payload, token)
+else:
+    drule_id = zapi("drule.create", drule_payload, token)["druleids"][0]
+print(f"Découverte SNMP configurée sur {snmp_net} (UDP 161).")
+
+# Actions auto : associe "Linux by SNMP" (CPU > 90%) aux serveurs Linux et "Network Generic Device by SNMP" aux switches/routeurs
+def creer_action_decouverte(nom, tpl_name, contient_linux):
+    tpls = zapi("template.get", {"filter": {"name": tpl_name}, "output": ["templateid"]}, token)
+    if not tpls:
+        return
+    tpl_id = tpls[0]["templateid"]
+    conds = [
+        {"conditiontype": 18, "operator": 0, "value": drule_id},         # Règle de découverte
+        {"conditiontype": 10, "operator": 0, "value": "0"},              # Statut = Up
+        {"conditiontype": 12, "operator": 2 if contient_linux else 3, "value": "Linux"},  # sysDescr contient / ne contient pas Linux
+    ]
+    payload = {
+        "name": nom,
+        "eventsource": 1,  # 1 = Discovery
+        "status": 0,
+        "filter": {"evaltype": 1, "conditions": conds},
+        "operations": [
+            {"operationtype": 2},  # Ajouter l'hôte
+            {"operationtype": 4, "opgroup": [{"groupid": grp_id}]},
+            {"operationtype": 6, "optemplate": [{"templateid": tpl_id}]},
+        ],
+    }
+    ex = zapi("action.get", {"filter": {"name": nom}, "output": ["actionid"]}, token)
+    if ex:
+        payload["actionid"] = ex[0]["actionid"]
+        del payload["eventsource"]
+        zapi("action.update", payload, token)
+    else:
+        zapi("action.create", payload, token)
+
+creer_action_decouverte("Auto-ajout Serveurs Linux (SNMP)", "Linux by SNMP", True)
+creer_action_decouverte("Auto-ajout Switches / Réseau (SNMP)", "Network Generic Device by SNMP", False)
+print("Actions d'auto-ajout SNMP (Switches + Serveurs Linux CPU > 90%) prêtes.")
+
+# F) Template personnalisé GPU générique (NVIDIA / AMD) (> 90% -> ouvre ticket GLPI, < 85% -> ferme le ticket)
+gpu_tpl_host = "GPU Argos Extended"
+gpu_tpl_name = "GPU (Argos Extended)"
+tgrp = zapi("templategroup.get", {"filter": {"name": "Templates/Operating systems"}, "output": ["groupid"]}, token)
+if not tgrp:
+    tgrp = zapi("templategroup.get", {"output": ["groupid"], "limit": 1}, token)
+gpu_tpls = zapi("template.get", {"filter": {"host": gpu_tpl_host}, "output": ["templateid"]}, token)
+if not gpu_tpls:
+    gpu_tpl_id = zapi("template.create", {
+        "host": gpu_tpl_host,
+        "name": gpu_tpl_name,
+        "groups": [{"groupid": tgrp[0]["groupid"]}],
+    }, token)["templateids"][0]
+    zapi("item.create", {
+        "hostid": gpu_tpl_id,
+        "name": "Utilisation GPU (%)",
+        "key_": "gpu.utilization",
+        "type": 0,        # Zabbix agent (UserParameter nvidia-smi / sysfs AMD)
+        "value_type": 0,  # Numeric (float)
+        "units": "%",
+        "delay": "1m",
+    }, token)
+    zapi("trigger.create", {
+        "description": "Utilisation GPU élevée (> 90%)",
+        "expression": f"last(/{gpu_tpl_host}/gpu.utilization)>90",
+        "recovery_mode": 1,
+        "recovery_expression": f"last(/{gpu_tpl_host}/gpu.utilization)<85",
+        "priority": 2,  # Warning -> ouvre & ferme automatiquement un ticket GLPI
+    }, token)
+    print("Template 'GPU (Argos Extended)' (> 90%) créé.")
 
 zapi("user.logout", [], token)
 PY
