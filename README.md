@@ -78,7 +78,7 @@ Elle combine :
     ├── 03_deploiement.sh             # Déploiement Docker + installation auto GLPI & API
     ├── 04_setup_argos.sh             # Création du venv Python + installation d'Argos
     ├── 05_verifications.sh           # Vérification UFW, Docker, Nginx, API et cooldown
-    ├── 06_liaison_zabbix_glpi.sh     # Jetons API GLPI, config Argos et webhook Zabbix
+    ├── 06_liaison_zabbix_glpi.sh     # Jetons GLPI, config Argos, webhook, découverte SNMP et GPU
     └── Deinstallation.sh             # Désinstallation propre d'Argos Extended
 ```
 
@@ -111,7 +111,7 @@ cp exemples/exemple.env configs/.env
 nano configs/.env
 ```
 
-Renseigner les valeurs souhaitées (mots de passe root MariaDB, Zabbix et GLPI), sans laisser de `#commentaire` sur les lignes de valeurs :
+Renseigner les valeurs souhaitées (mots de passe MariaDB, Zabbix, GLPI et plage SNMP) :
 
 ```env
 TZ=Europe/Paris
@@ -281,10 +281,10 @@ sudo ./scripts/Deinstallation.sh
 
 ---
 
-## Point de vigilence
+## Point de vigilance
 
 La partie IDS est développée par un étudiant et montre encore de faux positifs.
-Ce projet n'a pas pour objectif d'être utilisé sur un réseau sensible mais plutôt dans un réseau domestique ou un laboratoire de test
+Ce projet n'a pas pour objectif d'être utilisé sur un réseau sensible mais plutôt dans un réseau domestique ou un laboratoire de test.
 
 ---
 

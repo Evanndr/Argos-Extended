@@ -13,8 +13,7 @@ glpi() {
 echo "Préparation des dossiers dans $DIR..."
 mkdir -p "$DIR/db-init" "$DIR/nginx/html" "$DIR/nginx/ssl" "$DIR/glpi"
 
-# Si c'est la première installation, on copie les fichiers de config depuis rapport/configs
-# Vérifie que le fichier .env a bien été créé à partir de exemple.env
+# Vérifie que le fichier .env a bien été créé à partir de exemples/exemple.env
 if [ ! -f "$DIR/.env" ] && [ ! -f "$CONFIGS/.env" ]; then
     echo "Erreur : crée d'abord configs/.env à partir de exemples/exemple.env."
     exit 1
@@ -23,7 +22,9 @@ fi
 if [ ! -f "$DIR/docker-compose.yml" ]; then
     echo "Copie des fichiers de configuration..."
     cp "$CONFIGS/docker-compose.yml" "$DIR/"
-    cp "$CONFIGS/.env" "$DIR/"
+    if [ ! -f "$DIR/.env" ]; then
+        cp "$CONFIGS/.env" "$DIR/"
+    fi
     cp "$CONFIGS/01-init-databases.sh" "$DIR/db-init/"
     chmod 755 "$DIR/db-init/01-init-databases.sh"
     cp "$CONFIGS/nginx.conf" "$DIR/nginx/"
@@ -69,14 +70,18 @@ glpi db:install \
 # Activation de l'utilisation des fuseaux horaires côté GLPI
 glpi glpi:database:enable_timezones --no-interaction || true
 
+# On récupère l'IP locale du serveur pour l'URL de base de GLPI
+IP=$(hostname -I | awk '{print $1}')
+IP=${IP:-127.0.0.1}
+
 # On active l'API REST de GLPI directement en base (pour que Zabbix et Argos puissent créer des tickets)
 echo "Activation de l'API REST GLPI..."
-docker exec -i noc-mariadb mariadb -u root -p"$MYSQL_ROOT_PASSWORD" "$GLPI_DB_NAME" << 'SQL'
+docker exec -i noc-mariadb mariadb -u root -p"$MYSQL_ROOT_PASSWORD" "$GLPI_DB_NAME" << SQL
 UPDATE glpi_configs SET value = '1'
 WHERE context = 'core'
   AND name IN ('enable_api', 'enable_api_login_credentials', 'enable_api_login_external_token');
 
-UPDATE glpi_configs SET value = 'https://127.0.0.1/glpi'
+UPDATE glpi_configs SET value = 'https://${IP}/glpi'
 WHERE context = 'core' AND name = 'url_base';
 
 UPDATE glpi_apiclients

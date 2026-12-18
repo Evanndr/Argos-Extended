@@ -147,7 +147,7 @@ def creer_ticket_glpi(titre, description, urgence=4, cle_cooldown=None):
 # --- Workers de détection (un thread par type d'attaque) ---
 
 class Paquets_trop_gros(Thread):
-    def __init__(self, file_attente, taille_max, dossier_logs):
+    def __init__(self, file_attente, taille_max):
         super().__init__(name="Thread-Taille", daemon=True)
         self.file_attente = file_attente
         self.taille_max = taille_max
@@ -170,7 +170,7 @@ class Paquets_trop_gros(Thread):
 
 
 class Trafic_repetitif(Thread):
-    def __init__(self, file_attente, repetition_max, dossier_logs):
+    def __init__(self, file_attente, repetition_max):
         super().__init__(name="Thread-Flood", daemon=True)
         self.file_attente = file_attente
         self.repetition_max = repetition_max
@@ -196,7 +196,7 @@ class Trafic_repetitif(Thread):
 
 
 class Scan_de_ports(Thread):
-    def __init__(self, file_attente, seuil_scan, dossier_logs):
+    def __init__(self, file_attente, seuil_scan):
         super().__init__(name="Thread-Scan", daemon=True)
         self.file_attente = file_attente
         self.seuil_scan = seuil_scan
@@ -226,7 +226,7 @@ class Scan_de_ports(Thread):
 
 
 class Protocole_suspects(Thread):
-    def __init__(self, file_attente, dossier_logs):
+    def __init__(self, file_attente):
         super().__init__(name="Thread-Proto", daemon=True)
         self.file_attente = file_attente
         self.dossier_actuel = Path(__file__).parent
@@ -264,7 +264,7 @@ class Protocole_suspects(Thread):
 
 
 class Arp_spoof(Thread):
-    def __init__(self, file_attente, repetition_arp, dossier_logs):
+    def __init__(self, file_attente, repetition_arp):
         super().__init__(name="Thread-ARP", daemon=True)
         self.file_attente = file_attente
         self.repetition_arp = repetition_arp
@@ -294,9 +294,6 @@ class Detection:
         self.fenetre_temps = 30
         self.dernier_reset = time.time()
 
-        self.dossier_logs = Path(__file__).parent / "logs"
-        self.dossier_logs.mkdir(exist_ok=True)
-
         # Création des files d'attentes (Queues)
         self.q_taille_paquet = queue.Queue()
         self.q_flood = queue.Queue()
@@ -305,11 +302,11 @@ class Detection:
         self.q_arp = queue.Queue()
 
         # Création des workers
-        self.worker_taille = Paquets_trop_gros(self.q_taille_paquet, 1500, self.dossier_logs)
-        self.worker_flood = Trafic_repetitif(self.q_flood, 100, self.dossier_logs)
-        self.worker_scan = Scan_de_ports(self.q_scan, 50, self.dossier_logs)
-        self.worker_proto = Protocole_suspects(self.q_proto, self.dossier_logs)
-        self.worker_arp = Arp_spoof(self.q_arp, 25, self.dossier_logs)
+        self.worker_taille = Paquets_trop_gros(self.q_taille_paquet, 1500)
+        self.worker_flood = Trafic_repetitif(self.q_flood, 100)
+        self.worker_scan = Scan_de_ports(self.q_scan, 50)
+        self.worker_proto = Protocole_suspects(self.q_proto)
+        self.worker_arp = Arp_spoof(self.q_arp, 25)
 
         # Démarrage des Threads
         self.worker_taille.start()

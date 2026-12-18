@@ -23,10 +23,10 @@ echo "Installation des bibliothèques Python..."
 "$ARGOS/venv/bin/pip" install scapy      # Capture et analyse des paquets réseau
 
 
-# Installation du service systemd pour lancer Argos automatiquement au démarrage
+# Installation du service systemd (il sera démarré par le script 06 une fois config.json généré)
 echo "Activation du service systemd argos..."
 cp "$(dirname "$0")/../configs/argos.service" /etc/systemd/system/argos.service
 systemctl daemon-reload
-systemctl enable --now argos
+systemctl enable argos
 
-echo "Argos Extended est prêt et actif en arrière-plan (service argos)."
+echo "Argos Extended est installé et activé au démarrage (service argos)."
