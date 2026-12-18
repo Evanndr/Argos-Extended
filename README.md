@@ -283,8 +283,13 @@ sudo ./scripts/Deinstallation.sh
 
 ## Point de vigilance
 
-La partie IDS est développée par un étudiant et montre encore de faux positifs.
+La partie IDS est développée par un étudiant et fonctionne en mode IDS hôte (HIDS), avec encore quelques faux positifs.
 Ce projet n'a pas pour objectif d'être utilisé sur un réseau sensible mais plutôt dans un réseau domestique ou un laboratoire de test.
+
+> **Astuce (faux positifs sur les paquets > 1500 octets)** : sous Linux, la carte réseau peut regrouper plusieurs paquets TCP avant la capture (GRO/LRO). Pour éviter ces faux positifs, il est possible de désactiver cette option sur l'interface écoutée :
+> ```bash
+> sudo ethtool -K <interface> gro off lro off
+> ```
 
 ---
 
