@@ -24,6 +24,7 @@ if [ -f /etc/systemd/system/argos.service ]; then
     rm -f /etc/systemd/system/argos.service
     systemctl daemon-reload
 fi
+rm -f /etc/logrotate.d/argos-extended
 
 # Arrêt et suppression des conteneurs, du réseau et des volumes Docker
 if [ -f "$DIR/docker-compose.yml" ]; then

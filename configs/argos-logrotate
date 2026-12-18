@@ -1,0 +1,12 @@
+/var/log/paquets_trop_gros.log
+/var/log/trafic_repetitif.log
+/var/log/scan_de_ports.log
+/var/log/protocole_suspects.log
+/var/log/arp_spoof.log {
+    weekly
+    rotate 26
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

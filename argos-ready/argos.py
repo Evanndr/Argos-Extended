@@ -33,14 +33,18 @@ FICHIER_CONFIG = DOSSIER_ARGOS / "config.json"
 # Mémoire anti-spam (cooldown) partagée entre tous les threads
 HISTORIQUE_COOLDOWN = {}
 VERROU_COOLDOWN = Lock()
+CONFIG_CACHE = None
 
 
 # --- Fonctions de liaison avec GLPI ---
 
 def charger_config():
-    """Lit les réglages GLPI (URL, jetons, cooldown) depuis config.json."""
-    with open(FICHIER_CONFIG, "r", encoding="utf-8") as f:
-        return json.load(f)
+    """Lit les réglages GLPI depuis config.json (mis en cache après la 1re lecture)."""
+    global CONFIG_CACHE
+    if CONFIG_CACHE is None:
+        with open(FICHIER_CONFIG, "r", encoding="utf-8") as f:
+            CONFIG_CACHE = json.load(f)
+    return CONFIG_CACHE
 
 
 def verifier_cooldown(cle_alerte, duree_minutes=15):
@@ -175,20 +179,23 @@ class Trafic_repetitif(Thread):
         self.file_attente = file_attente
         self.repetition_max = repetition_max
         self.compteur = Counter()
+        self.verrou = Lock()
         self.fichier_log = '/var/log/trafic_repetitif.log'
 
     def run(self):
         while True:
             ip_src, ip_dest, protocole = self.file_attente.get()  # Récupère ce qui a été mis dans la file d'attente
             flux = (ip_src, ip_dest, protocole)
-            self.compteur[flux] += 1
-            if self.compteur[flux] >= self.repetition_max:
+            with self.verrou:
+                self.compteur[flux] += 1
+                nb = self.compteur[flux]
+            if nb >= self.repetition_max:
                 with open(self.fichier_log, 'a', encoding='utf-8') as f:  # Ouvre le fichier
-                    f.write(f"{datetime.now().strftime('%d/%m/%Y %H:%M:%S.%f')[:-3]} {self.compteur[flux]} paquets en provenance de {ip_src}\n")  # Écrit dedans
-                logging.warning(f"[FLOOD] {self.compteur[flux]} paquets de {ip_src}")
+                    f.write(f"{datetime.now().strftime('%d/%m/%Y %H:%M:%S.%f')[:-3]} {nb} paquets en provenance de {ip_src}\n")  # Écrit dedans
+                logging.warning(f"[FLOOD] {nb} paquets de {ip_src}")
                 creer_ticket_glpi(
                     titre=f"[ARGOS] Suspicion de flood depuis {ip_src}",
-                    description=f"{self.compteur[flux]} paquets en provenance de {ip_src} vers {ip_dest} (protocole {protocole}).",
+                    description=f"{nb} paquets en provenance de {ip_src} vers {ip_dest} (protocole {protocole}).",
                     urgence=4,
                     cle_cooldown=f"FLOOD:{ip_src}",
                 )
@@ -201,17 +208,18 @@ class Scan_de_ports(Thread):
         self.file_attente = file_attente
         self.seuil_scan = seuil_scan
         self.ports_scannes = {}
+        self.verrou = Lock()
         self.fichier_log = '/var/log/scan_de_ports.log'
 
     def run(self):
         while True:
             ip_src, port_dest = self.file_attente.get()  # Récupère ce qui a été mis dans la file d'attente
             if port_dest:
-                if ip_src not in self.ports_scannes:
-                    self.ports_scannes[ip_src] = set()
-                self.ports_scannes[ip_src].add(port_dest)
-
-                nb_ports = len(self.ports_scannes[ip_src])
+                with self.verrou:
+                    if ip_src not in self.ports_scannes:
+                        self.ports_scannes[ip_src] = set()
+                    self.ports_scannes[ip_src].add(port_dest)
+                    nb_ports = len(self.ports_scannes[ip_src])
                 if nb_ports >= self.seuil_scan:
                     with open(self.fichier_log, 'a', encoding='utf-8') as f:  # Ouvre le fichier
                         f.write(f"{datetime.now().strftime('%d/%m/%Y %H:%M:%S.%f')[:-3]} {nb_ports} ports scannés par {ip_src}\n")  # Écrit dedans
@@ -269,19 +277,22 @@ class Arp_spoof(Thread):
         self.file_attente = file_attente
         self.repetition_arp = repetition_arp
         self.compteur = Counter()
+        self.verrou = Lock()
         self.fichier_log = '/var/log/arp_spoof.log'
 
     def run(self):
         while True:
             mac_source = self.file_attente.get()  # Récupère ce qui a été mis dans la file d'attente
-            self.compteur[mac_source] += 1  # Si le paquet a le même MAC source alors le compteur fait +1, sinon c'est un autre compteur
-            if self.compteur[mac_source] >= self.repetition_arp:
+            with self.verrou:
+                self.compteur[mac_source] += 1  # Si le paquet a le même MAC source alors le compteur fait +1, sinon c'est un autre compteur
+                nb = self.compteur[mac_source]
+            if nb >= self.repetition_arp:
                 with open(self.fichier_log, 'a', encoding='utf-8') as f:  # Ouvre le fichier
-                    f.write(f"{datetime.now().strftime('%d/%m/%Y %H:%M:%S.%f')[:-3]} {self.compteur[mac_source]} paquets en provenance de {mac_source}\n")  # Écrit dedans
-                logging.warning(f"[ARP SPOOF] {self.compteur[mac_source]} paquets ARP de {mac_source}")
+                    f.write(f"{datetime.now().strftime('%d/%m/%Y %H:%M:%S.%f')[:-3]} {nb} paquets en provenance de {mac_source}\n")  # Écrit dedans
+                logging.warning(f"[ARP SPOOF] {nb} paquets ARP de {mac_source}")
                 creer_ticket_glpi(
                     titre=f"[ARGOS] Suspicion ARP Spoofing ({mac_source})",
-                    description=f"{self.compteur[mac_source]} paquets ARP en provenance de {mac_source}.",
+                    description=f"{nb} paquets ARP en provenance de {mac_source}.",
                     urgence=5,
                     cle_cooldown=f"ARP:{mac_source}",
                 )
@@ -351,9 +362,12 @@ class Detection:
     def __vider_compteurs(self):
         heure_actuelle = time.time()
         if heure_actuelle - self.dernier_reset > self.fenetre_temps:
-            self.worker_flood.compteur.clear()
-            self.worker_scan.ports_scannes.clear()
-            self.worker_arp.compteur.clear()
+            with self.worker_flood.verrou:
+                self.worker_flood.compteur.clear()
+            with self.worker_scan.verrou:
+                self.worker_scan.ports_scannes.clear()
+            with self.worker_arp.verrou:
+                self.worker_arp.compteur.clear()
             self.dernier_reset = heure_actuelle
 
 
